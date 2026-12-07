@@ -11,7 +11,7 @@ export const config = {
   registryAddress: env.SAFU_REGISTRY_ADDRESS as Address | undefined,
   /** SPACE ID Agent ID contract on BNB Chain, per Binance's hackathon announcement. */
   agentIdAddress: (env.AGENT_ID_ADDRESS ?? "0x60b9262456de011f7d15a54cdd8c48baaa8b022f") as Address,
-  chainId: 56,
+  chainId: Number(env.CHAIN_ID ?? 56),
   /** How long a signed verdict stays valid for logging. */
   verdictTtlSeconds: 15 * 60,
 };

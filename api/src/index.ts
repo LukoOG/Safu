@@ -51,12 +51,18 @@ app.get("/v1/reputation/:agent", async (c) => {
   const agent = address.safeParse(c.req.param("agent"));
   if (!agent.success) return c.json({ error: "not a valid 0x address" }, 400);
   if (!config.registryAddress) return c.json({ error: "registry not deployed yet" }, 503);
-  const [stats, badge] = await bscClient.readContract({
-    address: config.registryAddress,
-    abi: registryAbi,
-    functionName: "getReputation",
-    args: [agent.data],
-  });
+  let stats, badge;
+  try {
+    [stats, badge] = await bscClient.readContract({
+      address: config.registryAddress,
+      abi: registryAbi,
+      functionName: "getReputation",
+      args: [agent.data],
+    });
+  } catch (err) {
+    console.error(err);
+    return c.json({ error: "could not read SafuRegistry on BNB Chain" }, 502);
+  }
   return c.json({
     agent: agent.data,
     badge: BADGES[badge] ?? "None",
