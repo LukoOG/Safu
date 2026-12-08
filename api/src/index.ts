@@ -5,8 +5,9 @@ import { getAddress, isAddress, type Address } from "viem";
 import { z } from "zod";
 import { checkToken } from "./check.js";
 import { config } from "./config.js";
-import { bscClient } from "./sources/onchain.js";
-import { registryAbi, signerAddress } from "./signer.js";
+import { nameOf, resolveAgent } from "./names.js";
+import { leaderboard, recentChecks, reputationOf, stats } from "./registry.js";
+import { signerAddress } from "./signer.js";
 
 const app = new Hono();
 app.use("*", cors());
@@ -44,36 +45,67 @@ app.post("/v1/check", async (c) => {
   }
 });
 
-const BADGES = ["None", "Rookie", "Careful Trader", "Guardian"] as const;
+/** Accepts a 0x address or an Agent ID name ("alice" / "alice.ai"). */
+async function agentParam(raw: string) {
+  return resolveAgent(decodeURIComponent(raw));
+}
 
-/** Public reputation of an agent wallet, read straight from SafuRegistry. */
+/** Public reputation of an agent, read straight from SafuRegistry. Accepts 0x… or name.ai. */
 app.get("/v1/reputation/:agent", async (c) => {
-  const agent = address.safeParse(c.req.param("agent"));
-  if (!agent.success) return c.json({ error: "not a valid 0x address" }, 400);
+  const agent = await agentParam(c.req.param("agent"));
+  if (!agent) return c.json({ error: "not a valid 0x address or claimed .ai name" }, 400);
   if (!config.registryAddress) return c.json({ error: "registry not deployed yet" }, 503);
-  let stats, badge;
   try {
-    [stats, badge] = await bscClient.readContract({
-      address: config.registryAddress,
-      abi: registryAbi,
-      functionName: "getReputation",
-      args: [agent.data],
-    });
+    const [rep, agentName] = await Promise.all([reputationOf(agent), nameOf(agent)]);
+    return c.json({ agent: getAddress(agent), agentName, ...rep });
   } catch (err) {
     console.error(err);
-    return c.json({ error: "could not read SafuRegistry on BNB Chain" }, 502);
+    return c.json({ error: "could not read SafuRegistry" }, 502);
   }
-  return c.json({
-    agent: agent.data,
-    badge: BADGES[badge] ?? "None",
-    checks: stats.checks,
-    uniqueTokens: stats.uniqueTokens,
-    green: stats.green,
-    yellow: stats.yellow,
-    scamsFlagged: stats.red,
-    firstCheckAt: stats.firstCheckAt ? new Date(Number(stats.firstCheckAt) * 1000).toISOString() : null,
-    lastCheckAt: stats.lastCheckAt ? new Date(Number(stats.lastCheckAt) * 1000).toISOString() : null,
-  });
+});
+
+/** Profile for the web app: on-chain reputation + recent checks. */
+app.get("/v1/agents/:agent", async (c) => {
+  const agent = await agentParam(c.req.param("agent"));
+  if (!agent) return c.json({ error: "not a valid 0x address or claimed .ai name" }, 404);
+  if (!config.registryAddress) return c.json({ error: "registry not deployed yet" }, 503);
+  try {
+    const [rep, agentName, checks] = await Promise.all([reputationOf(agent), nameOf(agent), recentChecks(50, agent)]);
+    return c.json({ agent: getAddress(agent), agentName, ...rep, recentChecks: checks });
+  } catch (err) {
+    console.error(err);
+    return c.json({ error: "could not read SafuRegistry" }, 502);
+  }
+});
+
+app.get("/v1/leaderboard", async (c) => {
+  if (!config.registryAddress) return c.json({ error: "registry not deployed yet" }, 503);
+  try {
+    return c.json({ agents: await leaderboard(Math.min(Number(c.req.query("limit") ?? 50) || 50, 200)) });
+  } catch (err) {
+    console.error(err);
+    return c.json({ error: "could not read SafuRegistry events" }, 502);
+  }
+});
+
+app.get("/v1/stats", async (c) => {
+  if (!config.registryAddress) return c.json({ checks: 0, agents: 0, scamsFlagged: 0, tokensChecked: 0 });
+  try {
+    return c.json(await stats());
+  } catch (err) {
+    console.error(err);
+    return c.json({ error: "could not read SafuRegistry events" }, 502);
+  }
+});
+
+app.get("/v1/checks/recent", async (c) => {
+  if (!config.registryAddress) return c.json({ checks: [] });
+  try {
+    return c.json({ checks: await recentChecks(Math.min(Number(c.req.query("limit") ?? 20) || 20, 100)) });
+  } catch (err) {
+    console.error(err);
+    return c.json({ error: "could not read SafuRegistry events" }, 502);
+  }
 });
 
 serve({ fetch: app.fetch, port: config.port }, (info) => {

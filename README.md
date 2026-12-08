@@ -10,7 +10,7 @@ Built for the Binance Wallet × BNB Chain **Agent ID Hackathon**.
                 SAFU API  (api/)
   verdict engine · Binance token audit (GoPlus fallback) · copycat detection · signs verdicts
           ▲                         ▲                          ▲
-   Binance skill (skill/)     MCP server (mcp/)           Web app (web/, coming)
+   Binance skill (skill/)     MCP server (mcp/)           Web app (web/)
    Binance Wallet Agent,      Claude, Cursor, any
    OpenClaw, Claude Code      MCP client
           │
@@ -26,6 +26,7 @@ Built for the Binance Wallet × BNB Chain **Agent ID Hackathon**.
 | `api/` | SAFU API (Hono). `POST /v1/check`, `GET /v1/reputation/:agent`. |
 | `skill/agent-safu/` | Binance Skills Hub-format skill: `SKILL.md` + zero-dependency `scripts/safu.mjs`. |
 | `mcp/` | MCP server exposing `safu_check_token` and `safu_get_reputation`. |
+| `web/` | Vite + React site: token checker, live check feed, leaderboard, agent profiles (by `.ai` name), tester guide. |
 
 ## Run it locally
 
@@ -74,6 +75,35 @@ Add to an MCP client (Claude Desktop / Claude Code / Cursor config):
 ```
 
 Smoke test (API must be running): `cd mcp && npx tsx scripts/smoke.ts`
+
+### Web app
+
+```bash
+pnpm --filter web dev          # http://localhost:5173, talks to VITE_SAFU_API_URL (default http://localhost:8787)
+```
+
+### Local demo chain (no mainnet needed)
+
+Runs SafuRegistry on a local Hardhat node with a mock Agent ID contract and sample checks, so the
+leaderboard and profiles have data. Local only: nothing touches BNB Chain.
+
+```bash
+pnpm --filter contracts node         # terminal 1: local chain on :8545
+pnpm --filter contracts demo:local   # terminal 2: deploys + seeds, prints the API env to use
+```
+
+Start the API with the printed variables, then the web app.
+
+### Deploy to BNB Chain
+
+```bash
+cd contracts
+npx hardhat keystore set BSC_RPC_URL
+npx hardhat keystore set DEPLOYER_PRIVATE_KEY
+SAFU_SIGNER_ADDRESS=0x<api signer address> pnpm deploy:bsc
+```
+
+Copy the printed `SAFU_REGISTRY_ADDRESS` and `SAFU_REGISTRY_DEPLOY_BLOCK` into `api/.env`.
 
 ### Tests
 

@@ -8,6 +8,11 @@ export default defineConfig({
     settings: { optimizer: { enabled: true, runs: 200 } },
   },
   networks: {
+    localhost: {
+      type: "http",
+      chainType: "l1",
+      url: "http://127.0.0.1:8545",
+    },
     bsc: {
       type: "http",
       chainType: "l1",
