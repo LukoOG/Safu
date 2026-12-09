@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findImpersonated, findKnownByAddress, KNOWN_TOKENS } from "../src/knownTokens.js";
-import type { BinanceAudit } from "../src/sources/binanceAudit.js";
+import { parseBinanceAudit, type BinanceAudit } from "../src/sources/binanceAudit.js";
 import { decide, DEFAULT_POLICY, type VerdictInput } from "../src/verdict.js";
 
 const FAKE = "0x1111111111111111111111111111111111111111";
@@ -81,5 +81,26 @@ describe("copycat detection", () => {
 
   it("leaves unrelated tokens alone", () => {
     expect(findImpersonated(FAKE, "MOONCAT", "Moon Cat")).toBeUndefined();
+  });
+});
+
+describe("Binance audit parsing", () => {
+  const response = (buyTax: string, sellTax: string) => ({
+    success: true,
+    data: { hasResult: true, isSupported: true, riskLevel: 1, riskLevelEnum: "LOW", extraInfo: { buyTax, sellTax, isVerified: true }, riskItems: [] },
+  });
+
+  it("reads tax as a fraction: 0.003 → 0.3%, 0.3 → 30%", () => {
+    const a = parseBinanceAudit(response("0.003", "0.3"));
+    expect(a.available && [a.buyTax, a.sellTax]).toEqual([0.3, 30]);
+  });
+
+  it("so a 30% sell tax is blocked", () => {
+    const audit = parseBinanceAudit(response("0", "0.3"));
+    expect(decide(input({ audit })).verdict).toBe("RED");
+  });
+
+  it("ignores results Binance marks unsupported", () => {
+    expect(parseBinanceAudit({ success: true, data: { hasResult: true, isSupported: false } }).available).toBe(false);
   });
 });

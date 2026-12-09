@@ -4,6 +4,7 @@ import { findImpersonated, findKnownByAddress } from "./knownTokens.js";
 import { fetchBinanceAudit, type BinanceAudit } from "./sources/binanceAudit.js";
 import { fetchGoPlusAudit } from "./sources/goplus.js";
 import { fetchContractAgeHours, fetchTokenMeta } from "./sources/onchain.js";
+import { fetchTradingAgeHours } from "./sources/tradingAge.js";
 import { buildLogTx, hashReport } from "./signer.js";
 import { DEFAULT_POLICY, VERDICT_CODE, decide, type Policy } from "./verdict.js";
 
@@ -20,7 +21,7 @@ export async function checkToken(p: { token: Address; agent?: Address; policy?: 
   const meta = await fetchTokenMeta(p.token);
   const [audit, ageHours] =
     meta.isContract && !known
-      ? await Promise.all([fetchAudit(p.token), fetchContractAgeHours(p.token)])
+      ? await Promise.all([fetchAudit(p.token), fetchAgeHours(p.token)])
       : [{ available: false as const, reason: known ? "known token" : "not a contract" }, null];
 
   const impersonates = meta.isContract ? findImpersonated(p.token, meta.symbol, meta.name) : undefined;
@@ -83,4 +84,9 @@ async function fetchAudit(token: Address): Promise<BinanceAudit> {
       : { available: false, reason: `${binance.reason}; ${goplus.reason}` };
   if (audit.available) auditCache.set(key, { at: Date.now(), audit });
   return audit;
+}
+
+/** Contract creation time from Etherscan if a paid key is configured, else first-trade time. */
+async function fetchAgeHours(token: Address): Promise<number | null> {
+  return (await fetchContractAgeHours(token)) ?? (await fetchTradingAgeHours(token));
 }

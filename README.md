@@ -52,7 +52,8 @@ node skill/agent-safu/scripts/safu.mjs check --token 0xfb5B838b6cfEEdC2873aB2786
 ```
 
 To install the skill into an agent, copy `skill/agent-safu/` into the agent's skills folder
-(for Claude Code: `~/.claude/skills/agent-safu/`). Set `SAFU_API_URL` if the API isn't on localhost.
+(for Claude Code: `~/.claude/skills/agent-safu/`). It uses the hosted API at
+https://agent-safu-api.vercel.app by default; set `SAFU_API_URL=http://localhost:8787` for local dev.
 
 ### MCP server
 
@@ -68,7 +69,7 @@ Add to an MCP client (Claude Desktop / Claude Code / Cursor config):
     "agent-safu": {
       "command": "node",
       "args": ["/absolute/path/to/mcp/dist/index.js"],
-      "env": { "SAFU_API_URL": "http://localhost:8787" }
+      "env": { "SAFU_API_URL": "https://agent-safu-api.vercel.app" }
     }
   }
 }
@@ -111,6 +112,13 @@ Copy the printed `SAFU_REGISTRY_ADDRESS` and `SAFU_REGISTRY_DEPLOY_BLOCK` into `
 pnpm --filter contracts test   # contract tests
 pnpm --filter api test         # verdict engine tests
 ```
+
+## Hosting
+
+The API runs on Vercel in Frankfurt (`fra1`, set in `api/vercel.json`) so Binance's token audit is
+reachable: https://agent-safu-api.vercel.app. Deploy with `cd api && vercel deploy --prod`.
+Secrets (`SAFU_SIGNER_PRIVATE_KEY`, `BSC_RPC_URL`, `ETHERSCAN_API_KEY`) are set with
+`vercel env add <NAME> production`, never committed.
 
 ## Notes
 

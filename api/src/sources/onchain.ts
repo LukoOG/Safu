@@ -26,8 +26,10 @@ export async function fetchTokenMeta(token: Address): Promise<TokenMeta> {
  * Age of the token contract in hours, via the Etherscan v2 multichain API (covers BscScan).
  * Returns null when no API key is configured or the lookup fails: age is a soft signal.
  */
+let etherscanUnsupported = false;
+
 export async function fetchContractAgeHours(token: Address): Promise<number | null> {
-  if (!config.etherscanApiKey) return null;
+  if (!config.etherscanApiKey || etherscanUnsupported) return null;
   try {
     const url = new URL("https://api.etherscan.io/v2/api");
     url.search = new URLSearchParams({
@@ -39,8 +41,13 @@ export async function fetchContractAgeHours(token: Address): Promise<number | nu
     }).toString();
     const res = await fetch(url, { signal: AbortSignal.timeout(8_000) });
     const json: any = await res.json();
-    const entry = json?.result?.[0];
-    if (!entry) return null;
+    const entry = Array.isArray(json?.result) ? json.result[0] : undefined;
+    if (!entry) {
+      // Free Etherscan keys don't cover BNB Chain: stop asking and let the trading-age fallback run.
+      if (typeof json?.result === "string" && /not supported for this chain/i.test(json.result)) etherscanUnsupported = true;
+      console.warn(`contract age lookup failed: ${json?.message ?? "no message"} / ${typeof json?.result === "string" ? json.result : "no result"}`);
+      return null;
+    }
     let ts = entry.timestamp ? Number(entry.timestamp) : NaN;
     if (!Number.isFinite(ts) && entry.txHash) {
       const receipt = await bscClient.getTransactionReceipt({ hash: entry.txHash });
@@ -49,7 +56,8 @@ export async function fetchContractAgeHours(token: Address): Promise<number | nu
     }
     if (!Number.isFinite(ts)) return null;
     return (Date.now() / 1000 - ts) / 3600;
-  } catch {
+  } catch (err) {
+    console.warn(`contract age lookup error: ${(err as Error).message}`);
     return null;
   }
 }

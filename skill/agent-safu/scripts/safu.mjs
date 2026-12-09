@@ -7,8 +7,8 @@
 //
 // Prints JSON to stdout. Set SAFU_API_URL to point at a different SAFU server.
 
-// TODO: replace with the hosted SAFU API URL once deployed.
-const API = (process.env.SAFU_API_URL || "http://localhost:8787").replace(/\/$/, "");
+// Hosted SAFU API (Vercel, Frankfurt). Override with SAFU_API_URL, e.g. http://localhost:8787 for local dev.
+const API = (process.env.SAFU_API_URL || "https://agent-safu-api.vercel.app").replace(/\/$/, "");
 
 const [cmd, ...rest] = process.argv.slice(2);
 const args = {};

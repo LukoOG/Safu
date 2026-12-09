@@ -3,8 +3,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-// TODO: replace with the hosted SAFU API URL once deployed.
-const API = (process.env.SAFU_API_URL || "http://localhost:8787").replace(/\/$/, "");
+// Hosted SAFU API (Vercel, Frankfurt). Override with SAFU_API_URL, e.g. http://localhost:8787 for local dev.
+const API = (process.env.SAFU_API_URL || "https://agent-safu-api.vercel.app").replace(/\/$/, "");
 
 const address = z.string().regex(/^0x[0-9a-fA-F]{40}$/, "must be a 0x address");
 

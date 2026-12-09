@@ -9,3 +9,4 @@ typechain-types
 coverage
 ignition/deployments/chain-31337
 .next
+.vercel
