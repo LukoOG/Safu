@@ -6,7 +6,7 @@
 // or with `npx hardhat keystore set <NAME>`). SAFU_SIGNER_ADDRESS is the *address* of the API's
 // signing key, never the key itself.
 import { network } from "hardhat";
-import { getAddress, isAddress } from "viem";
+import { formatEther, getAddress, isAddress } from "viem";
 
 const AGENT_ID = process.env.AGENT_ID_ADDRESS ?? "0x60b9262456de011f7d15a54cdd8c48baaa8b022f";
 const signer = process.env.SAFU_SIGNER_ADDRESS;
@@ -18,7 +18,13 @@ const [deployer] = await viem.getWalletClients();
 const owner = process.env.SAFU_OWNER_ADDRESS ?? deployer.account.address;
 
 const chainId = await publicClient.getChainId();
-console.log(`Deploying SafuRegistry on chain ${chainId} from ${deployer.account.address}`);
+const expectedChainId = Number(process.env.EXPECTED_CHAIN_ID ?? 56);
+if (chainId !== expectedChainId) {
+  throw new Error(`Connected to chain ${chainId}, expected ${expectedChainId} (BNB Smart Chain mainnet). Check BSC_RPC_URL.`);
+}
+const balance = await publicClient.getBalance({ address: deployer.account.address });
+console.log(`Deploying SafuRegistry on chain ${chainId} from ${deployer.account.address} (balance ${formatEther(balance)} BNB)`);
+if (balance === 0n) throw new Error("Deployer has no BNB. Fund it on BNB Smart Chain first.");
 console.log(`  Agent ID contract: ${AGENT_ID}`);
 console.log(`  Verdict signer:    ${signer}`);
 console.log(`  Owner:             ${owner}`);

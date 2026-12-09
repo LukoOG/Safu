@@ -1,4 +1,7 @@
-export const API_URL = (import.meta.env.VITE_SAFU_API_URL ?? "http://localhost:8787").replace(/\/$/, "");
+// Local API in `vite dev`, the hosted API in production builds. VITE_SAFU_API_URL overrides both.
+export const API_URL = (
+  import.meta.env.VITE_SAFU_API_URL ?? (import.meta.env.DEV ? "http://localhost:8787" : "https://agent-safu-api.vercel.app")
+).replace(/\/$/, "");
 export const EXPLORER_URL = (import.meta.env.VITE_EXPLORER_URL ?? "https://bscscan.com").replace(/\/$/, "");
 
 export type Verdict = "GREEN" | "YELLOW" | "RED";

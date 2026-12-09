@@ -120,6 +120,15 @@ reachable: https://agent-safu-api.vercel.app. Deploy with `cd api && vercel depl
 Secrets (`SAFU_SIGNER_PRIVATE_KEY`, `BSC_RPC_URL`, `ETHERSCAN_API_KEY`) are set with
 `vercel env add <NAME> production`, never committed.
 
+## Deployed
+
+| | |
+|---|---|
+| SafuRegistry (BNB Chain) | `0x4e6a50c30f0c45f7e68568caca39f4f2cb9943e7` (deploy block 138248868, verified on Sourcify) |
+| Verdict signer | `0x853cA6fAfDab3eE4be486f85A559F38aa2c454cC` |
+| API | https://agent-safu-api.vercel.app |
+| Website | https://agent-safu.vercel.app |
+
 ## Notes
 
 - Agent ID contract (SPACE ID, non-transferable ERC-721) on BNB Chain:

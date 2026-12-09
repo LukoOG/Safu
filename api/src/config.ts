@@ -2,12 +2,21 @@ import type { Address, Hex } from "viem";
 
 const env = process.env;
 
+function normalizeKey(raw: string | undefined): Hex | undefined {
+  const key = raw?.trim();
+  if (!key) return undefined;
+  const hex = key.startsWith("0x") ? key : `0x${key}`;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(hex)) throw new Error("SAFU_SIGNER_PRIVATE_KEY must be 64 hex characters (with or without 0x)");
+  return hex as Hex;
+}
+
 export const config = {
   port: Number(env.PORT ?? 8787),
   bscRpcUrl: env.BSC_RPC_URL ?? "https://bsc-dataseed.bnbchain.org",
   etherscanApiKey: env.ETHERSCAN_API_KEY,
   /** Key that signs verdicts. Its address must match `signer` on the SafuRegistry contract. */
-  signerPrivateKey: env.SAFU_SIGNER_PRIVATE_KEY as Hex | undefined,
+  // Accepts keys with or without the 0x prefix (wallets like MetaMask export them without).
+  signerPrivateKey: normalizeKey(env.SAFU_SIGNER_PRIVATE_KEY),
   registryAddress: env.SAFU_REGISTRY_ADDRESS as Address | undefined,
   /** Block the registry was deployed in: the event indexer starts scanning here. */
   registryDeployBlock: BigInt(env.SAFU_REGISTRY_DEPLOY_BLOCK ?? 0),
