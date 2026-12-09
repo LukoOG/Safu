@@ -1,13 +1,13 @@
 # Agent ID Hackathon submission: Agent SAFU
 
-Fill in the repository `TODO` once the repo is public.
+
 
 | Field | Value |
 |---|---|
 | Project name | Agent SAFU |
 | Website | https://agent-safu.vercel.app |
 | API | https://agent-safu-api.vercel.app |
-| Repository | TODO: public GitHub URL |
+| Repository | https://github.com/LukoOG/Safu |
 | Contract (BNB Chain) | SafuRegistry [`0x4e6a50c30f0c45f7e68568caca39f4f2cb9943e7`](https://bscscan.com/address/0x4e6a50c30f0c45f7e68568caca39f4f2cb9943e7), source verified on [Sourcify](https://repo.sourcify.dev/56/0x4e6a50c30f0c45f7e68568caca39f4f2cb9943e7) (exact match) |
 | Agent ID contract used | `0x60b9262456de011f7d15a54cdd8c48baaa8b022f` (SPACE ID Agent ID) |
 
